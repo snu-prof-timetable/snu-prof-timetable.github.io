@@ -46,7 +46,15 @@ nav a { margin-left: auto; text-decoration: none; font-size: 14px; color: #50586
 nav a:hover { text-decoration: underline }
 #options { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; padding: 16px 20px; background: #f7f9fc; border: 1px solid var(--line); margin-top: 18px; font-size: 14px }
 #options[hidden] { display: none }
-#college { padding: 7px 34px 7px 10px; border: 1px solid #bbb; margin-left: 6px }
+.dept-browse { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; margin-top:18px; padding:14px 18px; background:#f7f9fc; border:1px solid var(--line) }
+.dept-browse h2 { font-size:1rem }
+.dept-browse .ranking-filter { min-width:0; max-width:100% }
+.dept-browse select { max-width:100% }
+@media(max-width:680px) {
+  .dept-browse { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:12px }
+  .dept-browse h2 { grid-column:1 / -1 }
+  .dept-browse select { width:100%; min-width:0 }
+}
 input[type=checkbox] { accent-color: var(--blue) }
 .summary { text-align: center; padding: 30px 0 29px }
 .summary h1 { font-size: 24px; letter-spacing: -1px; overflow-wrap: anywhere }

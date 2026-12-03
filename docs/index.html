@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff"><title>교수 시간표 | 서울대학교 강의 조회</title>
-<link rel="stylesheet" href="style.css"><script defer src="courses.js"></script><script defer src="faculty-links.js"></script><script defer src="course-links.js"></script><script defer src="ranking-stats.js"></script><script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=dept-browse"><script defer src="courses.js"></script><script defer src="faculty-links.js"></script><script defer src="course-links.js"></script><script defer src="ranking-stats.js"></script><script defer src="app.js?v=dept-browse"></script>
 </head>
 <body>
 <header>
@@ -21,7 +21,12 @@
 </header>
 <main class="wrap">
   <div id="searchPage">
-    <section id="options" hidden aria-label="상세검색 조건"><label>개설대학 <select id="college"><option value="">전체 개설대학</option></select></label><label><input type="checkbox" id="closed"> 폐강대상 강좌 포함</label></section>
+    <section class="dept-browse" aria-labelledby="deptHeading">
+      <h2 id="deptHeading">학과별 보기</h2>
+      <label class="ranking-filter">개설대학 <select id="college"><option value="">전체 개설대학</option></select></label>
+      <label class="ranking-filter">개설학과 <select id="searchDept"><option value="">전체 학과</option></select></label>
+    </section>
+    <section id="options" hidden aria-label="상세검색 조건"><label><input type="checkbox" id="closed"> 폐강대상 강좌 포함</label></section>
     <div class="summary"><h1 id="resultsTitle">교수 검색 결과</h1><p id="count" aria-live="polite"></p></div>
     <div class="workspace"><aside aria-label="교수 검색 결과"><h2>교수 목록</h2><div class="directory" id="directory"></div></aside>
     <section class="detail" id="detail" aria-label="선택한 교수 시간표"></section></div>

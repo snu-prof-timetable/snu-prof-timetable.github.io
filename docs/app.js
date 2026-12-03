@@ -101,11 +101,11 @@ const displayCourse = c => `${c.title} (${c.section}강좌)`;
 const active = c => $("closed").checked||c.status==="설강";
 const times = c => c.meetings.map(s=>`${dayNames[s.day]} ${clock(s.start)}~${clock(s.end)}`).join("\n")||c.time||"시간 미기재";
 function filter(){
-  const query=normalize($("query").value), college=$("college").value;
+  const query=normalize($("query").value), college=$("college").value, dept=$("searchDept").value;
   const scope=$("scope").value;
   const matches=(p,unit)=>!query||(scope==="all"?unit.search:normalize(scope==="name"?p.name:unit.dept)).includes(query)||
     (scope!=="dept"&&Array.from(p.englishNames).some(name=>normalize(name).includes(query)));
-  visible=people.filter(p=>visibleUnits(p).some(unit=>(!college||unit.college===college)&&matches(p,unit)));
+  visible=people.filter(p=>visibleUnits(p).some(unit=>(!college||unit.college===college)&&(!dept||unit.id===dept)&&matches(p,unit)));
   if(!visible.includes(selected))selected=visible[0];
   limit=50;$("directory").scrollTop=0;
   renderDirectory();renderDetail();
@@ -275,6 +275,9 @@ function restorePage(){
     $("rankingLevel").value=["ug","grad"].includes(level)?level:"all";
     renderRanking();
   }else{
+    $("college").value=url.searchParams.get("school")||"";
+    $("closed").checked=url.searchParams.get("closed")==="1";
+    populateSearchDepts(url.searchParams.get("unit")||"");
     selected=groups.get(url.searchParams.get("profile"))||selected;
     filter();
   }
@@ -283,6 +286,9 @@ function searchUrl(query){
   const url=currentUrl();
   url.hash="";
   for(const key of ["metric","level","view","college","dept","profile","q"])url.searchParams.delete(key);
+  for(const [key,value] of [["school",$("college").value],["unit",$("searchDept").value],["closed",$("closed").checked?"1":""]]){
+    if(value)url.searchParams.set(key,value);else url.searchParams.delete(key);
+  }
   if(query)url.searchParams.set("q",query);
   return url;
 }
@@ -299,6 +305,7 @@ function updateSearch(){
 function rankingUrl(){
   const url=currentUrl();
   url.hash="ranking";
+  for(const key of ["school","unit","closed"])url.searchParams.delete(key);
   url.searchParams.delete("profile");
   if(rankingMetric==="sections")url.searchParams.delete("metric");else url.searchParams.set("metric",rankingMetric);
   const level=$("rankingLevel").value;
@@ -316,20 +323,40 @@ function updateRanking(push=false){
   setUrl(rankingUrl(),push);
   renderRanking();
 }
-let optgroup;
-for(const unit of [...departments.values()].sort((a,b)=>byName.compare(a.college,b.college)||byName.compare(a.dept,b.dept))){
-  if(optgroup?.label!==unit.college){
-    optgroup=document.createElement("optgroup");
-    optgroup.label=unit.college;
-    $("rankingDept").append(optgroup);
+const sortUnits=(a,b)=>byName.compare(a.college,b.college)||byName.compare(a.dept,b.dept);
+function appendDepartments(select,units){
+  let optgroup;
+  for(const unit of units){
+    if(optgroup?.label!==unit.college){
+      optgroup=document.createElement("optgroup");
+      optgroup.label=unit.college;
+      select.append(optgroup);
+    }
+    optgroup.append(new Option(unit.dept||unit.college+" (학과 미기재)",unit.id));
   }
-  optgroup.append(new Option(unit.dept||unit.college+" (학과 미기재)",unit.id));
+}
+appendDepartments($("rankingDept"),[...departments.values()].sort(sortUnits));
+const allSearchUnits=new Map();
+for(const person of people)for(const unit of person.units.values()){
+  if(unit.offered||!allSearchUnits.has(unit.id))allSearchUnits.set(unit.id,unit);
+}
+const searchUnits=[...allSearchUnits.values()].sort(sortUnits);
+function populateSearchDepts(previous){
+  const select=$("searchDept"), college=$("college").value;
+  const units=searchUnits.filter(unit=>(!college||unit.college===college)&&(unit.offered||$("closed").checked));
+  select.replaceChildren(new Option("전체 학과",""));
+  appendDepartments(select,units);
+  select.value=units.some(unit=>unit.id===previous)?previous:"";
 }
 $("term").textContent=$("footterm").textContent=$("rankingTerm").textContent=COURSE_DATA.term;
 document.querySelectorAll("[data-icon]").forEach(e=>e.innerHTML=icon(e.dataset.icon));
 for(const c of [...new Set(COURSE_DATA.rows.map(row=>row[1]))].filter(Boolean).sort(byName.compare))$("college").add(new Option(c,c));
 $("query").oninput=updateSearch;
-$("college").onchange=$("closed").onchange=filter;
+$("college").onchange=$("closed").onchange=()=>{
+  populateSearchDepts($("searchDept").value);
+  updateSearch();
+};
+$("searchDept").onchange=updateSearch;
 $("scope").onchange=filter;
 $("searchform").onsubmit=e=>{e.preventDefault();updateSearch()};
 $("filters").onclick=()=>{
@@ -338,7 +365,7 @@ $("filters").onclick=()=>{
   const panel=$("options");
   panel.hidden=fromRanking?false:!panel.hidden;
   $("filters").setAttribute("aria-expanded",String(!panel.hidden));
-  if(!panel.hidden)$("college").focus();
+  if(!panel.hidden)$("closed").focus();
 };
 $("all").onclick=()=>{
   if($("rankingPage").hidden)return;
@@ -381,7 +408,7 @@ $("rankingList").onclick=e=>{
     return;
   }
   selected=row.person;
-  $("scope").value="name";$("college").value="";$("closed").checked=false;
+  $("scope").value="name";$("college").value="";$("searchDept").value="";$("closed").checked=false;
   const url=searchUrl(selected.name);
   if(repeatedNames.has(selected.name))url.searchParams.set("profile",selected.key);
   setUrl(url,true);
